@@ -30,7 +30,9 @@ file is a first attempt at. The argument is written up at
 - **Live versus declared tables.** `moar.ocsf.authentication` and `moar.ocsf.network_activity` are
   live Iceberg tables in this repo's `docker/` stack. `detection_finding`, `sigma_rules` and the
   `moar.ref.*` reference tables are declared targets whose content exists as files and has not
-  been materialized as tables yet, so metrics over them won't compute until it is.
+  been materialized as tables yet, so metrics over them won't compute until it is. The `moar.*`
+  table names belong to the MOAR lab deployment, not to the model; once apache/ossie#869 merges they
+  move out of the model into a separate deployment document.
 - **Coverage is structure, not efficacy.** Every coverage metric describes what detection content
   and defenses exist at design time, never what would have stopped an attack, and the model's
   `ai_context` tells consuming agents to keep that distinction.
@@ -41,8 +43,10 @@ file is a first attempt at. The argument is written up at
 - **Ontology layer.** `security-ontology.ossie.yaml` expresses D3FEND's offense–artifact–defense
   shape as Ossie ontology concepts, and `security-ontology.mapping.ossie.yaml` maps three of its
   concepts onto this model's reference datasets, as separate documents per apache/ossie#458. Both
-  pass the validator at every commit named above, but the validator does not parse `derived_by` expressions, so a
-  pass says nothing about the two derivations, which are illustrative.
+  pass the validator at every commit named above. The validator has no parser for `derived_by`
+  expressions; since apache/ossie#966 it warns that the two in this file are not syntax-checked,
+  so a pass says nothing about them. The parser in `apache/ossie-converters` accepts both rules.
+  The derivations remain illustrative.
 - Not a production dependency: Ossie had no ASF-blessed release as of 2026-11-25.
 
 ## Change on 2026-11-25: portable expressions, so the model survives the `dialects` rename
@@ -90,6 +94,7 @@ documentation only and the validator behaves the same with or without it.
 | main `7b8ed65` | passes | passes | passes |
 | PR #817 head `8e92f42` | passes | passes | passes |
 | main `aaa49bc` (#850, read 2026-12-12), after the rename | passes | passes | passes |
+| main `415b400` (#966, read 2026-12-12) | passes | passes, with 1 warning: 2 `derived_by` expressions not syntax-checked | passes |
 | main + #817 + PR #816 head `0b13bc9`, merged locally | passes | passes | passes |
 | the pre-change model on #817, for comparison | 98 errors | passes | fails, because it validates the model first |
 

@@ -18,8 +18,8 @@
 # a mapping is now its own document that references one ontology and one semantic
 # model by `name` plus a relative `iri`. Every dataset, source, primary key and
 # field the slice declared is present unchanged in security-operations.ossie.yaml,
-# so dropping the slice loses nothing. Upstream notes that parser and converter
-# support for standalone mapping documents is not yet available.
+# so dropping the slice loses nothing. The Ossie python package loads standalone
+# mapping documents since apache/ossie#974.
 
 version: "0.3.0.dev0"
 name: security_operations_reference_map
