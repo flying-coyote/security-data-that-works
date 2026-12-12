@@ -16,6 +16,11 @@
 # (--schema ontology/ontology.json) at a0d15d2. Treat the derivation expressions as
 # illustrative, since the expression semantics for ontology rules are still a
 # working-group item upstream.
+# 2026-12-12: renamed for apache/ossie#850 (main aaa49bc): the top-level list is
+# `concepts` instead of `ontology`, and each concept declares itself with `name`
+# instead of `concept`. Role players keep `concept`. All three files pass
+# validate.py at aaa49bc. The apache/ossie-converters parser reads the pre-#850
+# layout, so for that tool use this file as of commit 6e9e8a5.
 #
 # The design point this file makes: D3FEND already models defense and offense as
 # verbalizable typed relationships through shared digital artifacts (an OWL
@@ -39,23 +44,23 @@ ai_context:
     artifact the offense produces; it never means the defense is proven to stop
     the offense in operation.
 
-ontology:
-  - concept: AttackTechniqueId
+concepts:
+  - name: AttackTechniqueId
     type: ValueType
     extends: [String]
     description: MITRE ATT&CK technique identifier (T####, sub-techniques T####.###)
 
-  - concept: AtlasTechniqueId
+  - name: AtlasTechniqueId
     type: ValueType
     extends: [String]
     description: MITRE ATLAS technique identifier (AML.T####, sub-techniques AML.T####.###)
 
-  - concept: D3fendTechniqueId
+  - name: D3fendTechniqueId
     type: ValueType
     extends: [String]
     description: MITRE D3FEND technique identifier (D3-*)
 
-  - concept: DigitalArtifact
+  - name: DigitalArtifact
     type: EntityType
     description: >
       A digital artifact in D3FEND's sense — the observable object (process,
@@ -71,7 +76,7 @@ ontology:
         multiplicity: OneToOne
         verbalizes: ["{DigitalArtifact} is identified by {String}"]
 
-  - concept: OffensiveTechnique
+  - name: OffensiveTechnique
     type: EntityType
     description: An ATT&CK offense technique
     identify_by: [id]
@@ -89,7 +94,7 @@ ontology:
   # Subtype with its own preferred identifier (atlas_id) rather than the inherited
   # OffensiveTechnique.id; ontology.md "Identifying relationships" does not say
   # whether a subtype may declare a different identify_by from its supertype.
-  - concept: AIOffensiveTechnique
+  - name: AIOffensiveTechnique
     type: EntityType
     extends: [OffensiveTechnique]
     description: >
@@ -105,7 +110,7 @@ ontology:
         multiplicity: OneToOne
         verbalizes: ["{AIOffensiveTechnique} is identified by {AtlasTechniqueId}"]
 
-  - concept: DefensiveTechnique
+  - name: DefensiveTechnique
     type: EntityType
     description: A D3FEND defensive technique (leaf-clustered wall column, 120 at v1.4.0)
     identify_by: [id]
@@ -130,7 +135,7 @@ ontology:
           - "DefensiveTechnique.monitors(DigitalArtifact) AND OffensiveTechnique.produces(DigitalArtifact)"
         verbalizes: ["{DefensiveTechnique} counters {OffensiveTechnique} via a shared artifact"]
 
-  - concept: CoveredTechnique
+  - name: CoveredTechnique
     type: EntityType
     extends: [OffensiveTechnique]
     derived_by: ["EXISTS ( DefensiveTechnique.counters(OffensiveTechnique) )"]

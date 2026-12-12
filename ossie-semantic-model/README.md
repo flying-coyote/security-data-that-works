@@ -21,6 +21,11 @@ file is a first attempt at. The argument is written up at
   expressions, as the next section explains. All three files pass the upstream validator
   (`validation/validate.py`: JSON Schema, name uniqueness, relationship references, SQL parse) at
   main `7b8ed65` and at the head of the pending PR #817 (`8e92f42`), both as read on 2026-11-25.
+  On 2026-12-12 the ontology file was renamed for apache/ossie#850 (main `aaa49bc`): its top-level
+  list is `concepts` instead of `ontology`, and each concept names itself with `name` instead of
+  `concept`, while role players and the mapping file keep `concept`. All three files pass the
+  validator at `aaa49bc`. The parser in `apache/ossie-converters` still reads the pre-#850 layout,
+  so for that tool use the ontology file as of this repo's commit `6e9e8a5`.
 - **Version pins.** OCSF 1.8.0, D3FEND 1.4.0, ATLAS v2026.06, pySigma-pipeline-ocsf v0.1.2.
 - **Live versus declared tables.** `moar.ocsf.authentication` and `moar.ocsf.network_activity` are
   live Iceberg tables in this repo's `docker/` stack. `detection_finding`, `sigma_rules` and the
@@ -84,6 +89,7 @@ documentation only and the validator behaves the same with or without it.
 |---|---|---|---|
 | main `7b8ed65` | passes | passes | passes |
 | PR #817 head `8e92f42` | passes | passes | passes |
+| main `aaa49bc` (#850, read 2026-12-12), after the rename | passes | passes | passes |
 | main + #817 + PR #816 head `0b13bc9`, merged locally | passes | passes | passes |
 | the pre-change model on #817, for comparison | 98 errors | passes | fails, because it validates the model first |
 
