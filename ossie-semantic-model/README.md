@@ -11,6 +11,40 @@ file is a first attempt at. The argument is written up at
 
 - `security-operations.ossie.yaml` — 9 datasets, 7 relationships, 11 metrics (alert volume,
   false-positive rate, mean time to detect, and coverage metrics over ATT&CK, D3FEND and ATLAS).
+- `first-pr/`: a smaller cut of the same model, sized as a first pull request to `apache/ossie`.
+  It follows the three-file layout of the upstream SAP Business Partner example (ontology, semantic
+  model, mapping, each with the ASF license header).
+- `LICENSE`: Apache License 2.0, a copy of the repository's own license. It is placed here so the
+  folder carries its license when it is proposed to an Apache repository.
+
+## The first-PR cut (`first-pr/`, 2026-12-13)
+
+This cut follows a maintainer's suggestion on dev@ossie.apache.org on 2026-12-13: start with the
+OCSF facts, ATT&CK and two or three metrics, and send the rest later. It contains:
+
+- **Fact datasets:** three OCSF 1.8.0 tables, `detection_finding`, `authentication` and
+  `network_activity`.
+- **ATT&CK:** `attack_technique` as a dimension, plus one relationship, `finding_to_technique`.
+- **Metrics:** two, `alert_volume` and `false_positive_rate`.
+- **Ontology:** an ATT&CK `OffensiveTechnique` and a `DetectionFinding` that `indicates` it.
+- **Mapping:** a mapping file that populates both concepts and the link between them.
+
+I chose those two metrics because they are the easiest to review. Each reads one table with no join
+and has a definition a reviewer can check in a single line. Neither depends on open spec questions:
+`mean_time_to_detect_hours` depends on `DATEDIFF` semantics (PR #816), and the coverage metrics
+depend on D3FEND and ATLAS reference tables that this cut leaves out.
+
+The cut drops `rule_uid` from `detection_finding`, because that field joins to Sigma rules, which
+come later. Sigma, D3FEND, ATLAS, the remaining nine metrics and the D3FEND-shaped ontology stay in
+the full model above, unchanged.
+
+All three cut files pass `validation/validate.py` at `apache/ossie` main `fd83eef` (read
+2026-12-13). The full model's three files pass at that commit as well. Before relying on the
+mapping result, I checked that the validator resolves references: renaming a concept, or pointing
+an expression at a field that doesn't exist, fails it with two reference errors.
+
+Maintainers may prefer a separate folder to `examples/` for this, so the target path is an open
+question for the list before any pull request.
 
 ## Status, read before using
 
