@@ -49,8 +49,9 @@ stack, and the MOAR Reference Stack leads with four gaps:
    re-run on every bump rather than assumed once.
 4. **The incumbent as an opt-in baseline, in the same compose.** The schema-on-read SIEM baselines live in a
    `baselines` profile you benchmark *against*, rather than a thing you replace blind, which is the fair-broker
-   move. `./moar compare` runs the head-to-head (same OCSF data into both, same queries): the answers come back
-   identical, and the lakehouse holds them in ~7× less storage than the SIEM's index.
+   move. `./moar compare` runs the head-to-head (same OCSF data into both, same queries) and checks that the
+   answers come back identical. Its storage comparison has no captured run in this repo yet (see
+   [Status](#status-every-tier-built-the-dated-record-behind-each-row)).
 
 ## The tiers (L-I-G-E-R + extensions + baselines)
 
@@ -136,7 +137,8 @@ The swaps show the open components are interchangeable, and the baselines tier a
 into OpenSearch (the open schema-on-read SIEM representative, since Splunk is reference-only under its EULA),
 then runs the same three queries on each (`lab/foil_compare.py`). The verify-the-answer discipline extends to
 the incumbent: the total, the `dst_port=3389` needle, and the `dst_port` distribution come back identical from
-both. What differs is what you'd expect once it's measured. At 200,000 events the lakehouse holds the same data
+both. The figures below were seen when the verb was built and have no captured run in this repo as of
+2026-11-17 (see Status), so rerun `./moar compare` before you rely on them. At 200,000 events the lakehouse holds the same data
 in **1.6 MB of columnar Parquet against OpenSearch's 11.5 MB index, a ~7× footprint gap** that comes from the
 inverted index plus the retained `_source`, and it holds near 7× at smaller scale too. Latency at this size is
 close on all three and the lakehouse edges most, but the one query the SIEM wins is the low-selectivity needle,
@@ -150,9 +152,9 @@ The horizontal swaps above are about which box; the deeper, correctness-flavored
 SDW Lab earns its keep (both silent-wrong-answer findings this year, chDB's Bloom-pushdown undercount and
 fastparquet's `PLAIN_DICTIONARY` mis-decode, lived in the Parquet *library* layer rather than the engine).
 
-Already benchmarked in `sdw-lab-benchmarks`: Parquet **reader** answer-equivalence (of 13 readers, 2 were
+Already benchmarked in `sdw-lab-benchmarks`: Parquet **reader** answer-equivalence (of 12 readers, 2 were
 caught silently wrong; on the latest libraries chDB's bloom undercount is fixed in 4.1.9 and fastparquet's
-mis-decode persists, so it reads 1-of-13 today, and the version-bound count is the case for keeping the check in
+mis-decode persists, so it reads 1-of-12 today, and the version-bound count is the case for keeping the check in
 CI), Parquet **writer/encoder** as a read-lever, **codec** (zstd/snappy + schema-trained dict),
 **catalog DB** (sqlite vs postgres under concurrency), **spill medium** (ext4 vs drvfs).
 
@@ -167,9 +169,12 @@ Net-new, prioritized (all gated on "the answer is identical"):
 2. **Parquet-library correctness matrix**: an encoding × library grid (PLAIN/RLE_DICTIONARY/DELTA/BYTE_STREAM_SPLIT
    × pyarrow/DuckDB/Polars/DataFusion/chDB/fastparquet), the home for the bug-class, against the Apache
    implementation-status matrix. **Built + tested** (`sdw-lab-benchmarks/parquet-library-matrix`): on current
-   versions there are *no silent-wrong cells*, since the exotic encodings fail safe (fastparquet errors on the DELTA
-   byte-array family + BYTE_STREAM_SPLIT, DuckDB on BYTE_STREAM_SPLIT-for-int), and at default settings every
-   writer's output round-trips through every reader, including DuckDB's deprecated PLAIN_DICTIONARY strings.
+   versions and this bench's small clean corpus (20,000 clean-ASCII rows) there are *no silent-wrong cells*, since
+   the exotic encodings fail safe (fastparquet errors on the DELTA byte-array family + BYTE_STREAM_SPLIT, DuckDB on
+   BYTE_STREAM_SPLIT-for-int), and every writer's default output round-trips through every reader, including
+   DuckDB's deprecated PLAIN_DICTIONARY strings. That holds for this corpus only: on the same fastparquet
+   2026.5.0, a DuckDB-written high-cardinality file with small row groups mis-decodes with no error (the reader
+   scorecard above), so a clean matrix is not evidence that every file decodes correctly.
    The contrast with #1 (same libs decoded *corruption* silently) is the finding: failure mode is per-layer.
 3. **Bloom/stats/encoding × pruning correctness**: the exact layer the chDB bug lived in; needle-in-haystack
    detection queries are the security case. **Built + tested** (`sdw-lab-benchmarks/ocsf-pruning-correctness`):
@@ -190,10 +195,13 @@ Net-new, prioritized (all gated on "the answer is identical"):
    encryption interop**. **Built + tested** (`sdw-lab-benchmarks/parquet-determinism-encryption`): SIMD is
    byte-identical across vector widths (not a risk), but the cross-engine *float* aggregate splits 3 ways
    (DuckDB / pyarrow-Polars-DataFusion / chDB) while int-sum/count/min/max stay bit-identical, so exact-typed
-   answers are hashable for chain-of-custody, float-derived ones need a tolerance. And a PME-encrypted Parquet
-   file is readable only by the implementer-with-key and every other engine is locked out, so at-rest encryption
-   *inside* the file revokes the open read contract the swap story rests on (keep encryption at the volume/SSE
-   layer for regulated data, or standardize on one PME engine + KMS).
+   answers are hashable for chain-of-custody, float-derived ones need a tolerance. In-file encryption (PME)
+   reads across engines in one direction only: given the key, a pyarrow-written PME file opens in DuckDB and
+   Polars 2.1.0, a DuckDB-written one opens only in DuckDB, and the DataFusion Python wheel and chDB read
+   neither. So whether encryption *inside* the file keeps the open read contract the swap story rests on depends
+   on which engine wrote it and how the reader was built (keep encryption at the volume/SSE layer for regulated
+   data, or standardize on one PME writer + KMS and test each reader). This is the lab's 2026-11-16 with-key
+   reading; the June arm tested readers without the key only.
 
 Net-new #1 through #5 are all built, tested, and pushed (`sdw-lab-benchmarks`), and the Vortex arm (#4) is no
 longer blocked now that the package is found under its renamed name. The Vortex-inside-Iceberg arm stays
@@ -246,7 +254,7 @@ read each row against the record that backs it (single host, synthetic data, Tie
 | **bench (workload × engine)** | `./moar bench`: same Iceberg table, four workload shapes, each engine over its persistent protocol (answers gated first). At 1M/single-host **DuckDB sweeps every gated workload** (4–14ms; ClickHouse close, then StarRocks, Trino); H-ARCH-02's per-workload specialization is a scale/concurrency property a single host doesn't surface; the scale crossover is the clickhouse-vs-duckdb lab bench |
 | **correlate (well-connected)** | `./moar correlate`: two OCSF sources (auth + network) in one open store, joined on `src_ip`; surfaces a brute-force→RDP attacker (8 failed auths + 5 RDP) that each source alone can't (1 ambiguous IP each); the well-connected pillar a per-tool SIEM fragments (H-NDR-FEDERATION-01) |
 | **governance** | `./moar governance`: three commits → three immutable snapshots in an unbroken parent→child chain; time-travel returns the exact state as of each (100/200/300); the audit trail + lineage a mutable SIEM index can't give (H-SEC-CATALOG-01; Reg SCI / 17a-4(f) evidence) |
-| **baselines (incumbent)** | head-to-head vs OpenSearch (schema-on-read SIEM) via `./moar compare`: same OCSF data + queries → **identical answers**, lakehouse **~7× less storage** (1.6 vs 11.5 MB at 200K), SIEM term index edges the needle while the columnar scan favors the lakehouse |
+| **baselines (incumbent)** | no captured run in this repo yet (see Status above); as seen when built: head-to-head vs OpenSearch (schema-on-read SIEM) via `./moar compare`: same OCSF data + queries → **identical answers**, lakehouse **~7× less storage** (1.6 vs 11.5 MB at 200K), SIEM term index edges the needle while the columnar scan favors the lakehouse |
 | **swap: L** | **MinIO and SeaweedFS return the identical 125 RDP for the same OCSF batch (`./moar swap-store`); the object store is interchangeable; SeaweedFS ~10× lighter for the small tier** |
 | **swap: I (catalog)** | **iceberg-rest, Nessie, and Lakekeeper all return the identical 125 RDP over the same MinIO (`./moar swap-catalog`); three independent catalog codebases under one read contract** |
 | **swap: I (format)** | **Iceberg and DuckLake return the identical 125 RDP for the same OCSF batch on the same MinIO (`./moar swap-format`); the data and the answer survive a table-format change** |
