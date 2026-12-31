@@ -33,11 +33,17 @@ CROSSWALK = {
             ("id.resp_h", "dst_ip", ""),
             ("id.resp_p", "dst_port", ""),
             ("proto", "protocol_num", "string -> IANA number (tcp=6, udp=17, icmp=1)"),
-            ("orig_bytes", "bytes_out",
-             f"{_WARN} direction: traffic is from src_endpoint's view and orig_h->src_endpoint, so the "
-             "originator's SENT bytes are bytes_OUT — a perspective-confused map inverts this "
-             "(canonical: ocsf/examples Zeek conn_log)"),
-            ("resp_bytes", "bytes_in", f"{_WARN} direction: the responder's bytes are bytes_IN (received by src)"),
+            ("orig_ip_bytes", "bytes_out",
+             f"{_WARN} direction + layer (OCSF 1.10 #1775): traffic is from src_endpoint's view and orig_h->src_endpoint, so "
+             "originator Layer 3 wire bytes go to bytes_OUT (when Zeek use_conn_size_analyzer=T)"),
+            ("resp_ip_bytes", "bytes_in",
+             f"{_WARN} direction + layer (OCSF 1.10 #1775): responder Layer 3 wire bytes go to bytes_IN (received by src)"),
+            ("orig_bytes", "data_bytes_out",
+             f"{_WARN} direction + layer (OCSF 1.10 #1775): Zeek orig_bytes is Layer 4 payload sent by originator -> "
+             "data_bytes_out (unset on ICMP; pre-1.10 mappers wrote bytes_out)"),
+            ("resp_bytes", "data_bytes_in",
+             f"{_WARN} direction + layer (OCSF 1.10 #1775): Zeek resp_bytes is Layer 4 payload sent by responder -> "
+             "data_bytes_in"),
             ("orig_pkts", "packets_out", ""),
             ("resp_pkts", "packets_in", ""),
             ("conn_state", "activity_id",

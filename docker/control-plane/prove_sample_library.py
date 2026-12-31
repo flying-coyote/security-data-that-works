@@ -96,16 +96,21 @@ def main():
     direction_trap_rows = 0
     for i, (r, g) in enumerate(zip(raws, gold)):
         ob, rb = int(r["orig_bytes"]), int(r["resp_bytes"])
-        # CANONICAL direction (ocsf/examples Zeek conn_log): traffic is from src_endpoint's view, and
-        # orig_h -> src_endpoint, so the originator's SENT bytes are bytes_OUT and the responder's are
-        # bytes_IN. bytes_in <- resp_bytes, bytes_out <- orig_bytes.
-        ok_dir = g["bytes_in"] == rb and g["bytes_out"] == ob
-        check(f"row {i} byte direction (canonical): bytes_in=resp({rb}) bytes_out=orig({ob})", ok_dir)
-        if ob != rb:
+        oip, rip = int(r["orig_ip_bytes"]), int(r["resp_ip_bytes"])
+        # OCSF 1.10 (#1775): traffic is from src_endpoint's view (orig_h -> src_endpoint).
+        # Layer 3 wire counts: bytes_in <- resp_ip_bytes, bytes_out <- orig_ip_bytes.
+        # Layer 4 payload counts: data_bytes_in <- resp_bytes, data_bytes_out <- orig_bytes.
+        ok_l3 = g["bytes_in"] == rip and g["bytes_out"] == oip
+        ok_l4 = g["data_bytes_in"] == rb and g["data_bytes_out"] == ob
+        check(f"row {i} L3 byte direction (OCSF 1.10): bytes_in=resp_ip({rip}) bytes_out=orig_ip({oip})", ok_l3)
+        check(f"row {i} L4 byte direction (OCSF 1.10): data_bytes_in=resp({rb}) data_bytes_out=orig({ob})", ok_l4)
+        if oip != rip:
             direction_trap_rows += 1
-            # the perspective-inversion trap: a confused map would put orig_bytes in bytes_in.
-            check(f"row {i} inversion avoided: bytes_in != orig_bytes ({g['bytes_in']} != {ob})",
-                  g["bytes_in"] != ob)
+            check(f"row {i} L3 inversion avoided: bytes_in != orig_ip_bytes ({g['bytes_in']} != {oip})",
+                  g["bytes_in"] != oip)
+        if ob != rb:
+            check(f"row {i} L4 inversion avoided: data_bytes_in != orig_bytes ({g['data_bytes_in']} != {ob})",
+                  g["data_bytes_in"] != ob)
         check(f"row {i} class_uid 4001", g["class_uid"] == 4001)
         check(f"row {i} activity_id derived from conn_state '{r['conn_state']}'",
               g["activity_id"] == _CONN_STATE_ACTIVITY.get(r["conn_state"], 6))
@@ -117,8 +122,8 @@ def main():
         check(f"row {i} packets_in<-resp_pkts, packets_out<-orig_pkts",
               g["packets_in"] == int(r["resp_pkts"]) and g["packets_out"] == int(r["orig_pkts"]))
     check("the byte-direction trap is actually exercised (>=1 asymmetric row)", direction_trap_rows >= 1)
-    check("the planted C2 beacon is present (rare dst 203.0.113.66, low bytes_OUT — small outbound check-in)",
-          any(g["dst_ip"] == "203.0.113.66" and g["bytes_out"] < 100 for g in gold))
+    check("the planted C2 beacon is present (rare dst 203.0.113.66, low L4 data_bytes_out and L3 bytes_out)",
+          any(g["dst_ip"] == "203.0.113.66" and g["data_bytes_out"] < 100 and g["bytes_out"] < 256 for g in gold))
     check("conn_state derivation spans multiple activity_ids (not a constant)",
           len({g["activity_id"] for g in gold}) >= 3)
 

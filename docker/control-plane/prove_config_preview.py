@@ -32,10 +32,14 @@ def main():
     check("every zeek row resolves a raw value and an OCSF value",
           all(r["raw_value"] is not None and r["ocsf_value"] is not None for r in z["rows"]))
     zmap = {r["ocsf_field"]: r for r in z["rows"]}
-    check("the byte-direction trap is FLAGGED on orig_bytes -> bytes_out (canonical)",
-          zmap["bytes_out"]["trap"] and zmap["bytes_out"]["raw_field"] == "orig_bytes")
-    check("bytes_out value comes from orig_bytes (canonical direction in the preview)",
-          str(zmap["bytes_out"]["ocsf_value"]) == str(z["raw"]["orig_bytes"]))
+    check("the L3 byte-direction trap is FLAGGED on orig_ip_bytes -> bytes_out (OCSF 1.10)",
+          zmap["bytes_out"]["trap"] and zmap["bytes_out"]["raw_field"] == "orig_ip_bytes")
+    check("bytes_out value comes from orig_ip_bytes (Layer 3 in OCSF 1.10)",
+          str(zmap["bytes_out"]["ocsf_value"]) == str(z["raw"]["orig_ip_bytes"]))
+    check("the L4 byte-direction trap is FLAGGED on orig_bytes -> data_bytes_out (OCSF 1.10)",
+          zmap["data_bytes_out"]["trap"] and zmap["data_bytes_out"]["raw_field"] == "orig_bytes")
+    check("data_bytes_out value comes from orig_bytes (Layer 4 payload in OCSF 1.10)",
+          str(zmap["data_bytes_out"]["ocsf_value"]) == str(z["raw"]["orig_bytes"]))
     check("the conn_state -> activity_id row is annotated as derived (not a plain copy)",
           "derived" in zmap["activity_id"]["note"].lower())
 

@@ -13,7 +13,7 @@ OCSF_CLASSES = {
                           "status_id (1 Success / 2 Failure — the outcome)", "user", "src_ip", "time"]},
     4001: {"name": "Network Activity", "category_uid": 4,
            "key_fields": ["class_uid=4001", "category_uid=4", "activity_id", "src_ip", "dst_ip",
-                          "dst_port", "bytes_in", "bytes_out", "time"]},
+                          "dst_port", "bytes_in", "bytes_out", "data_bytes_in", "data_bytes_out", "time"]},
     1007: {"name": "Process Activity", "category_uid": 1,
            "key_fields": ["class_uid=1007", "category_uid=1", "activity_id (1 Launch)", "process.name",
                           "process.cmd_line", "actor.process", "actor.user", "device.hostname", "time"]},

@@ -51,14 +51,16 @@ def main():
     check("a header carrying every expected raw field -> pass, nothing unpopulated",
           clean["status"] == "pass" and not clean["unpopulated_ocsf"] and not clean["detections_at_risk"])
 
-    drift = sd.demo_diff()  # the vendored drifted-Zeek fixture (orig_bytes dropped, id.orig_h->src_host)
+    drift = sd.demo_diff()  # the vendored drifted-Zeek fixture (orig_bytes + orig_ip_bytes dropped, id.orig_h->src_host)
     check("drifted header -> fail", drift["status"] == "fail")
     check("the dropped/renamed raw fields are named in missing_raw",
-          "orig_bytes" in drift["missing_raw"] and "id.orig_h" in drift["missing_raw"])
+          "orig_bytes" in drift["missing_raw"] and "orig_ip_bytes" in drift["missing_raw"]
+          and "id.orig_h" in drift["missing_raw"])
     check("the new field surfaces in unexpected_raw (rename shows here, honestly not paired)",
           "src_host" in drift["unexpected_raw"])
-    check("bytes_out AND src_ip are named unpopulated (their only producers went missing)",
-          "bytes_out" in drift["unpopulated_ocsf"] and "src_ip" in drift["unpopulated_ocsf"])
+    check("bytes_out, data_bytes_out, AND src_ip are named unpopulated (their only producers went missing)",
+          "bytes_out" in drift["unpopulated_ocsf"] and "data_bytes_out" in drift["unpopulated_ocsf"]
+          and "src_ip" in drift["unpopulated_ocsf"])
     _at = {a["id"] for a in drift["detections_at_risk"]}
     check("exactly the class-4001 hunts keying on those fields are at risk (c2_beacon + exfil_egress)",
           _at == {"c2_beacon", "exfil_egress"})
@@ -66,13 +68,19 @@ def main():
           any(a["technique"] == "T1071" and "bytes_out" in a["lost_fields"]
               for a in drift["detections_at_risk"]))
 
-    # a single dropped raw field with an unshared producer -> exactly its OCSF field unpopulated
+    # single dropped L3 raw field -> bytes_out unpopulated, hunts at risk
+    drop_ip_bytes = [f for f in clean_fields if f != "orig_ip_bytes"]
+    only_l3 = sd.diff_fields(drop_ip_bytes, "zeek")
+    check("dropping only orig_ip_bytes -> bytes_out unpopulated, src_ip still fine",
+          only_l3["unpopulated_ocsf"] == ["bytes_out"])
+    check("dropping only orig_ip_bytes still flags the two byte-keyed hunts, status fail",
+          only_l3["status"] == "fail" and {a["id"] for a in only_l3["detections_at_risk"]} == {"c2_beacon", "exfil_egress"})
+
+    # single dropped L4 raw field -> data_bytes_out unpopulated, no current hunt keys on it
     drop_bytes = [f for f in clean_fields if f != "orig_bytes"]
-    only = sd.diff_fields(drop_bytes, "zeek")
-    check("dropping only orig_bytes -> bytes_out unpopulated, src_ip still fine",
-          only["unpopulated_ocsf"] == ["bytes_out"])
-    check("dropping only orig_bytes still flags the two byte-keyed hunts, status fail",
-          only["status"] == "fail" and {a["id"] for a in only["detections_at_risk"]} == {"c2_beacon", "exfil_egress"})
+    only_l4 = sd.diff_fields(drop_bytes, "zeek")
+    check("dropping only orig_bytes -> data_bytes_out unpopulated, status pass (no hunt keys on it yet)",
+          only_l4["unpopulated_ocsf"] == ["data_bytes_out"] and only_l4["status"] == "pass")
 
     # a benign drop: a raw field whose OCSF target isn't required by any hunt -> pass (no over-alarm)
     drop_pkts = [f for f in clean_fields if f != "orig_pkts"]

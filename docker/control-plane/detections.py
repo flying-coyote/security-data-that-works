@@ -37,7 +37,7 @@ DETECTIONS = [
         "having": [("connections", ">=", 3), ("avg_bytes_out", "<", 256)],
         "rank": "connections",
         "why": "Many small, regular outbound connections to one destination — the shape of a beaconing implant "
-               "checking in. Small bytes_out is the corrected egress direction (orig_bytes).",
+               "checking in. Small bytes_out is the corrected egress direction (orig_ip_bytes at Layer 3; orig_bytes maps to data_bytes_out in OCSF 1.10).",
     },
     {
         "id": "exfil_egress",

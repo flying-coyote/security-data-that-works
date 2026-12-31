@@ -2042,7 +2042,7 @@ def _(mo, sd, ui):
     # becomes the tenth data-health gate row (Flow › Health), recorded stack-UP. Names + counts only.
     schema_drift_panel = sd.schema_drift_panel(
         mo, ui, sd.demo_diff(),
-        source_note="*Synthetic drifted header (orig_bytes dropped, id.orig_h→src_host) — the live "
+        source_note="*Synthetic drifted header (orig_bytes and orig_ip_bytes dropped, id.orig_h→src_host) — the live "
                     "router field set drives the gate row.*")
     return (schema_drift_panel,)
 
