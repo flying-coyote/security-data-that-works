@@ -321,7 +321,9 @@ failed, since `invalid-environment`, `blocked`, and `not-wired` are honest non-r
 ## Conventions
 
 Ports are on the `91xx`/`80xx`-avoiding range so MOAR coexists with other local stacks. Dev credentials are
-`moar` / `moar-dev-secret` (override via `MINIO_USER`/`MINIO_PASSWORD`); rotate for anything real. The
+`moar` / `moar-dev-secret` (override via `MINIO_USER`/`MINIO_PASSWORD`); rotate for anything real. Every published
+port in `compose.yml` binds `127.0.0.1` by default; do not expose the stack on a LAN or public interface with
+the default dev credentials. The
 warehouse bucket uses a bronze/silver/gold medallion layout (peer convention; OCSF normalization slots at
 raw→bronze→silver).
 
