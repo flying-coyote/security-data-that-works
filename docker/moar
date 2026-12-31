@@ -556,9 +556,24 @@ cmd_console() {
   # so the deploy module imports with deploy DISABLED — deploy/swap run via ./moar swap-*.
   # The console reads vendored artifacts, so it runs without `./moar up`; live panes show
   # unwired/not_measured until the stack is up.
-  local here cp req venv mode=run stub
+  local here cp req venv mode=run stub host="${MARIMO_HOST:-127.0.0.1}"
   here="$(cd "$(dirname "$0")" && pwd)"; cp="$here/control-plane"; req="$cp/requirements.txt"
-  [ "${1:-}" = "--edit" ] && mode=edit
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --edit) mode=edit; shift;;
+      --host) host="${2:?--host requires a value}"; shift 2;;
+      --host=*) host="${1#--host=}"; shift;;
+      *) shift;;
+    esac
+  done
+  case "$host" in
+    127.0.0.1|localhost|::1) ;;
+    *)
+      echo "⚠  WARNING: binding marimo console ($mode mode) to non-loopback host '$host'." >&2
+      echo "   --edit exposes unauthenticated arbitrary Python execution; run mode exposes local deploy/validate actions." >&2
+      echo "   For remote access, use run mode behind an authenticating proxy with a pinned marimo token." >&2
+      ;;
+  esac
   if [ -n "${MARIMO_VENV:-}" ]; then
     venv="$MARIMO_VENV"
   else
@@ -578,10 +593,10 @@ cmd_console() {
   trap 'rm -rf "$stub"' RETURN
   # VAULT_PATH passes through unset so the app resolves it (~/project1 if present, else the
   # bundled synthetic sample vault — CF-SAMPLEVAULT's public-clone consultant demo).
-  echo "→ MOAR console (marimo $mode) → http://localhost:2718   PAID_MODE=${MOAR_PAID_MODE:-off}, PARTNER_MODE=${MOAR_PARTNER_MODE:-off}, VAULT_PATH=${VAULT_PATH:-auto (~/project1, else bundled sample vault)}"
+  echo "→ MOAR console (marimo $mode) → http://${host}:2718   PAID_MODE=${MOAR_PAID_MODE:-off}, PARTNER_MODE=${MOAR_PARTNER_MODE:-off}, VAULT_PATH=${VAULT_PATH:-auto (~/project1, else bundled sample vault)}"
   echo "  Reads vendored artifacts; run './moar up' alongside for the live panes. Ctrl-C to stop."
   ( cd "$cp" && PYTHONPATH="$stub" VAULT_PATH="${VAULT_PATH:-}" MOAR_PAID_MODE="${MOAR_PAID_MODE:-}" MOAR_PARTNER_MODE="${MOAR_PARTNER_MODE:-}" \
-      "$venv/bin/marimo" "$mode" control_plane.py -p 2718 )
+      "$venv/bin/marimo" "$mode" control_plane.py --host "$host" -p 2718 )
 }
 
 case "${1:-}" in
