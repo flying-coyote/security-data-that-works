@@ -44,4 +44,4 @@ broken Java or ROBOT install or a broken input stops a CI job instead of reading
 - [The query engine returned the wrong answer](https://securitydataworks.com/writing/detection/silent-wrong-answer/) and [What your data means](https://securitydataworks.com/writing/detection/what-your-data-means/), the broader silent-failure argument
 - [Six schemas into OCSF](https://securitydataworks.com/writing/ocsf/six-schemas-into-ocsf/), the crosswalk corpus this was validated on; [OCSF × D3FEND](https://securitydataworks.com/writing/ocsf/ocsf-d3fend/), where the disjointness artifacts come from; [LLM OCSF mapping](https://securitydataworks.com/writing/ocsf/llm-ocsf-mapping/)
 - measured evidence: the OCSF-mapping-fidelity and deterministic-mapper benches in the [SDW Lab](https://securitydataworks.com/lab/) (`github.com/flying-coyote/sdw-lab-benchmarks`)
-- the per-vendor *scoring* this check deliberately leaves out is the paid [Capability Matrix](https://securitydataworks.com/matrix/)
+- the per-vendor *scoring* this check deliberately leaves out is the public [Capability Matrix](https://securitydataworks.com/matrix/)

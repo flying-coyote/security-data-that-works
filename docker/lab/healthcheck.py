@@ -78,5 +78,5 @@ for name, passed in guards:
 
 print(f"\n  DATA-HEALTH GATE: {'HEALTHY' if ok else 'ATTENTION — investigate before trusting queries on this table'}")
 print("  (subset of the Foundation data-health engagement; the full source/flow/cross-tool layers + the")
-print("   remediation interpretation are the paid deliverable — https://securitydataworks.com/thesis/foundation)")
+print("   remediation interpretation live in the public method — https://securitydataworks.com/thesis/foundation)")
 sys.exit(0 if ok else 1)

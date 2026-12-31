@@ -31,9 +31,10 @@ It does not score a vendor, rank fidelity, or measure how much of a claimed sche
 doesn't catch enum narrowing, structure collapse or taxonomy mismatch, which are a different fidelity axis. The
 method around it is open and lives alongside it: [SPEC.md](SPEC.md) states what good looks like across all five
 categories, and [build-your-own-mcp/](build-your-own-mcp/) makes the build-your-own case with curated references.
-What stays out of this public repo is the per-vendor *scoring*: applying the method to score specific vendors is
-the Capability Matrix, which is paid. So the check is open and runnable, the spec around it is open, and the
-per-vendor scores are the paid part. This repo is a front door to the open projects underneath (D3FEND, OCSF,
+The per-vendor *scoring* lives in the public, free [Capability Matrix](https://securitydataworks.com/matrix/).
+This repo keeps no vendor score files of its own (its console defaults to free mode, while `MOAR_PAID_MODE` guards
+optional private-vault scoring files outside the public repo). So the check is open and runnable, the spec around
+it is open, and the published Capability Matrix scores are public too. This repo is a front door to the open projects underneath (D3FEND, OCSF,
 Sigma, the ROBOT/ELK toolchain), and it doesn't fork any of them.
 
 ## Quickstart

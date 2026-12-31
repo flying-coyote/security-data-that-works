@@ -2,8 +2,9 @@
 
 This repo states *what good looks like* for security data, in public, as a method rather than a product.
 It sits above two other things: the **SDW Lab** (the *evidence*: reproducible benchmarks you can clone and
-run) and the **Capability Matrix** (the *scoring instrument*: per-vendor scores, which stay paid). The spec
-here is the public method; the per-vendor scores are not.
+run) and the **Capability Matrix** (the *scoring instrument*: per-vendor scores, published free at
+[securitydataworks.com/matrix](https://securitydataworks.com/matrix/)). The spec here is the public method;
+this repo holds no vendor score files of its own.
 
 The flagship runnable example of the spec is the deductive OCSF→D3FEND mapping gate in [`gate/`](gate/) (see
 the [README](README.md)), a clone-and-run check that catches the wrong field mapping that silently kills a
@@ -53,7 +54,7 @@ classification from the source's own state field, so a hunt that filters on the 
 that validates and is still mis-classified. The principle is that a pipeline's OCSF mapping is scored on
 availability first and then on the fidelity of the fields detection actually keys on, rather than on whether the
 schema validates, and the gap is version-bound to the shipped mapping, so it is re-checked when the tool's
-library moves (Tier B, single host; per-vendor scores are paid and stay out of this spec).
+library moves (Tier B, single host; per-vendor scores live in the public Capability Matrix, outside this spec).
 
 ## 4. Storage: formats, compression, and the answer you get back
 
@@ -105,7 +106,8 @@ limits, a denial-of-service waiting to happen that you would never see without r
 
 ## What this is and isn't
 
-The spec is the public method; the **per-vendor scores** that apply the method live in the Capability Matrix
-and are paid. This repo is a front door to the open projects it stands on (D3FEND, OCSF, Sigma, the
+The spec is the public method; the **per-vendor scores** that apply the method are published free in the
+[Capability Matrix](https://securitydataworks.com/matrix/) (kept outside this repo; `MOAR_PAID_MODE` only guards
+optional private-vault overlays). This repo is a front door to the open projects it stands on (D3FEND, OCSF, Sigma, the
 ROBOT/ELK reasoner toolchain), not a fork of them, and the fixes it surfaces belong upstream where everyone
 benefits.

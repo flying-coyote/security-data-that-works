@@ -71,7 +71,7 @@ VIEWS = [
      "caution / favor per candidate, with a reachable-N/M count and a best-fit pick. This is "
      "the public half of the Capability Matrix's method (constraint-conditional weighting) "
      "shown live and free; the scored ranking &mdash; which specific tool wins for your "
-     "workload archetype and by how much &mdash; is the paid Matrix at /matrix."),
+     "workload archetype and by how much &mdash; is the public Matrix at /matrix."),
     ("vault", "Startup › Strategy › Vault &amp; Matrix", ["Startup", "Strategy", "Vault & Matrix"],
      "Two consultant-mode surfaces plus the evidence runner. The Strategy Vault (OKF) and the "
      "Capability Matrix scorecard are paid/consultant IP &mdash; in the public default mode the "
